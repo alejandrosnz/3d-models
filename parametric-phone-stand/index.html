@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parametric Phone Stand: Parameter Helper</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f2;--surface:#fbfcfc;--ink:#14202b;--muted:#5a6872;--line:#cdd5d9;--accent:#0a7d5a;--accent-ink:#fff;--shape:#14202b;--shape-fill:#dfe6e8;--warn:#a5460f;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10181e;--surface:#17222a;--ink:#e6edf0;--muted:#97a6af;--line:#2b3a44;--accent:#3cc99a;--accent-ink:#06261c;--shape:#e6edf0;--shape-fill:#22313b;--warn:#f0a070;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10181e;--surface:#17222a;--ink:#e6edf0;--muted:#97a6af;--line:#2b3a44;--accent:#3cc99a;--accent-ink:#06261c;--shape:#e6edf0;--shape-fill:#22313b;--warn:#f0a070;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:26px;line-height:1.2;margin:0 0 6px;font-weight:600}
+.sub{color:var(--muted);margin:0 0 24px;max-width:60ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px}
+h2{font-size:15px;margin:0 0 12px;font-weight:600}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+select,input[type=number]{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:13px;padding:7px 11px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--ink)}
+.chk input{accent-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{width:100%;height:auto;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:13px}
+td.v{font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:500;white-space:nowrap}
+td.n{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px}
+.why{color:var(--muted);font-size:13px}
+.btn{margin-top:14px;font:inherit;font-weight:500;padding:10px 16px;border:0;border-radius:4px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.note{margin-top:12px;font-size:13px;color:var(--warn);min-height:1.4em}
+.tbl{overflow-x:auto}
+.full{grid-column:1/-1}
+</style>
+</head>
+<body>
+<main>
+<h1>Phone stand parameter helper</h1>
+<p class="sub">Tell us about your device and how you use it. You get the exact values to paste into the Parameters table of the model.</p>
+
+<div class="grid">
+  <section class="panel" aria-label="Inputs">
+    <h2>Your device</h2>
+    <label for="preset">Device size</label>
+    <select id="preset">
+      <option value="68,147,8">Compact phone (68 × 147 × 8 mm)</option>
+      <option value="75,160,8.5" selected>Standard phone (75 × 160 × 8.5 mm)</option>
+      <option value="78,166,9">Large / Max phone (78 × 166 × 9 mm)</option>
+      <option value="135,195,6.5">Small tablet (135 × 195 × 6.5 mm)</option>
+      <option value="custom">Custom…</option>
+    </select>
+    <div class="row">
+      <div><label for="w">Width (mm)</label><input id="w" type="number" min="40" max="260" step="0.5" value="75"></div>
+      <div><label for="l">Length (mm)</label><input id="l" type="number" min="80" max="360" step="0.5" value="160"></div>
+      <div><label for="t">Thickness (mm)</label><input id="t" type="number" min="4" max="20" step="0.1" value="8.5"></div>
+    </div>
+    <div class="chk"><input id="case" type="checkbox"><label for="case" style="margin:0;color:var(--ink)">Device has a case (adds 2 mm)</label></div>
+
+    <h2 style="margin-top:22px">How you use it</h2>
+    <label for="angle">Viewing angle: <b id="angleOut">65°</b> from the desk</label>
+    <input id="angle" type="range" min="45" max="80" step="1" value="65">
+    <div class="seg" id="angPre" style="margin-top:6px">
+      <button type="button" data-a="52" aria-pressed="false">Video (52°)</button>
+      <button type="button" data-a="65" aria-pressed="true">Desk (65°)</button>
+      <button type="button" data-a="75" aria-pressed="false">Video call (75°)</button>
+    </div>
+    <label for="cut">Bottom cutout height: <b id="cutOut">17.5 mm</b> (cosmetic)</label>
+    <input id="cut" type="range" min="5" max="30" step="0.5" value="17.5">
+    <label for="nozzle">Nozzle diameter</label>
+    <select id="nozzle">
+      <option value="0.4" selected>0.4 mm</option>
+      <option value="0.6">0.6 mm</option>
+      <option value="0.8">0.8 mm</option>
+    </select>
+  </section>
+
+  <section class="panel" aria-label="Preview">
+    <h2>Side profile (schematic)</h2>
+    <svg id="svg" viewBox="0 0 400 300" role="img" aria-label="Side profile of the stand with the device resting on it"></svg>
+    <div class="why" id="depth" style="margin-top:8px"></div>
+    <div class="note" id="note" role="status"></div>
+  </section>
+
+  <section class="panel full" aria-label="Results">
+    <h2>Values to enter</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Parameter</th><th>Value</th><th>Why</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <button class="btn" id="copy" type="button">Copy values</button>
+    <span id="copied" class="why" aria-live="polite" style="margin-left:10px"></span>
+  </section>
+</div>
+</main>
+
+<script>
+var $=function(i){return document.getElementById(i)};
+var state={orient:'portrait'};
+var clamp=function(v,a,b){return Math.min(b,Math.max(a,v))};
+var r5=function(v){return Math.round(v*2)/2};
+
+function calc(){
+  var w=+$('w').value||0,l=+$('l').value||0,t=(+$('t').value||0)+($('case').checked?2:0);
+  var ang=+$('angle').value,noz=+$('nozzle').value,land=state.orient==='landscape';
+  var across=land?l:w, along=land?w:l;
+  var width=clamp(r5(across-8),45,250);
+  var height=clamp(Math.round(along*0.4),35,110);
+  var wall=+(noz*5).toFixed(1);
+  var lip=clamp(r5(t*1.2+1),10,18);
+  var cham=Math.round(Math.min(10,height/6));
+  var cut=clamp(Math.round(width*0.6),20,width-2*lip);
+  $('cut').max=height;var sup=+$('cut').value;
+  var lipAng=clamp(Math.round(ang+35),90,120);
+  return {ang:ang,width:width,height:height,wall:wall,lip:lip,lipAng:lipAng,reach:lip/2,cham:cham,cut:cut,sup:sup,t:t,along:along};
+}
+
+function offsetPoly(P,d){
+  var n=P.length,L=[];
+  for(var i=0;i<n;i++){var a=P[i],b=P[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
+    var nx=-dy/len,ny=dx/len;L.push([a[0]+nx*d,a[1]+ny*d,dx,dy])}
+  var out=[];
+  for(var i=0;i<n;i++){var A=L[(i+n-1)%n],B=L[i];
+    var den=A[2]*B[3]-A[3]*B[2];
+    var tt=((B[0]-A[0])*B[3]-(B[1]-A[1])*B[2])/den;
+    out.push([A[0]+A[2]*tt,A[1]+A[3]*tt])}
+  return out;
+}
+
+function render(){
+  var p=calc();
+  $('angleOut').textContent=p.ang+'°';
+  $('cutOut').textContent=p.sup+' mm';
+  var a=p.ang*Math.PI/180,apexH=p.height+p.cham*Math.sin(a),base=2*apexH/Math.tan(a);
+  var rows=[
+    ['stand_angle',p.ang+' deg','Your chosen viewing angle'],
+    ['stand_width',p.width+' mm','Stand width (across the device): device '+(state.orient==='landscape'?'length':'width')+' minus 8 mm'],
+    ['stand_height',p.height+' mm','About 40% of the device side that rests on the back'],
+    ['wall_thickness','( '+$('nozzle').value+' * 5 ) * 1 mm','5 perimeters at your nozzle size = '+p.wall+' mm'],
+    ['lip_depth',p.lip+' mm','Device thickness'+($('case').checked?' + case':'')+' with a little play'],
+    ['lip_angle',p.lipAng+' deg','Tilt of the lip rim; follows the stand angle (default 100° at 65°)'],
+    ['stand_chamfer',p.cham+' mm','Softens the top and the rear corner; set 0 to disable'],
+    ['lip_cut',p.cut+' mm','Opening in the front lip so a finger can reach the bottom of the screen'],
+    ['lip_reach','lip_depth / 2','Keep the default formula'],
+    ['corners_chamfer','lip_reach','Keep the default formula'],
+    ['support_cut_height',p.sup+' mm','Cosmetic cutout in the lower part of the back support']
+  ];
+  $('rows').innerHTML=rows.map(function(r){return '<tr><td class="n">'+r[0]+'</td><td class="v">'+r[1]+'</td><td class="why">'+r[2]+'</td></tr>'}).join('');
+  window._rows=rows;
+  var msgs=[];
+  if(p.ang>=75&&state.orient==='portrait'&&p.along>150)msgs.push('At a steep angle a tall, heavy device can tip backwards. Consider a lower angle or a taller back support.');
+  if(p.ang<=50)msgs.push('At a low angle the device may slide forward. Check that the front lip is deep enough.');
+  if(p.t>p.lip+1)msgs.push('Your device looks thick for this lip. Increase lip_depth if it does not fit.');
+  $('note').textContent=msgs.join(' ');
+  $('depth').textContent='Footprint depth (calculated by the model): about '+Math.round(base)+' mm';
+  draw(p,apexH,base);
+}
+
+function draw(p,apexH,W){
+  var a=p.ang*Math.PI/180,c=p.cham,t=p.wall;
+  var raw=[[0,0],[W-c,0],[W-c*Math.cos(a),c*Math.sin(a)],[W/2+c*Math.cos(a),apexH-c*Math.sin(a)],[W/2-c*Math.cos(a),apexH-c*Math.sin(a)]];
+  if(c<0.01){raw=[[0,0],[W,0],[W/2,apexH]]}
+  var inner=offsetPoly(raw,t);
+  var devLen=Math.min(p.along,apexH/Math.sin(a)+30);
+  var l1=p.lip,P1=[-l1*Math.cos(25*Math.PI/180),l1*Math.sin(25*Math.PI/180)];
+  var rise=p.reach,la=p.lipAng*Math.PI/180,P2=[P1[0]+rise/Math.sin(la)*Math.cos(la),P1[1]+rise];
+  var minX=P2[0]-8,maxX=W+22,tipY=Math.sin(a)*devLen,maxY=Math.max(apexH,tipY)+8;
+  var sc=Math.min(370/(maxX-minX),262/maxY);
+  var ox=14-minX*sc,oy=284;
+  var X=function(x){return (ox+x*sc).toFixed(1)},Y=function(y){return (oy-y*sc).toFixed(1)};
+  var pts=function(P){return P.map(function(q){return X(q[0])+','+Y(q[1])}).join(' ')};
+  var xl=p.sup/Math.tan(a)+t/Math.sin(a)+1;
+  var s='<defs><mask id="m"><rect x="0" y="0" width="400" height="300" fill="#fff"/>';
+  s+='<rect x="'+X(-80)+'" y="'+Y(p.sup)+'" width="'+((xl+80)*sc).toFixed(1)+'" height="'+((p.sup-t)*sc).toFixed(1)+'" fill="#000"/>';
+  s+='</mask></defs>';
+  s+='<line x1="0" y1="'+Y(0)+'" x2="400" y2="'+Y(0)+'" stroke="var(--line)"/>';
+  s+='<g mask="url(#m)"><polygon points="'+pts(raw)+'" fill="var(--shape-fill)" stroke="var(--shape)" stroke-width="1.6" stroke-linejoin="round"/>';
+  s+='<polygon points="'+pts(inner)+'" fill="var(--surface)" stroke="var(--shape)" stroke-width="1"/></g>';
+  s+='<polyline points="'+pts([[0,0],P1,P2])+'" fill="none" stroke="var(--shape)" stroke-width="'+Math.max(1.6,t*sc).toFixed(1)+'" stroke-linejoin="round" stroke-linecap="round"/>';
+  var nx=Math.sin(a)*p.t,ny=Math.cos(a)*p.t,dx=Math.cos(a)*devLen,dy=Math.sin(a)*devLen;
+  s+='<polygon points="'+pts([[0,0],[dx,dy],[dx-nx,dy+ny],[-nx,ny]])+'" fill="var(--accent)" fill-opacity=".28" stroke="var(--accent)" stroke-width="1.6"/>';
+  var hx=W+8;
+  s+='<line x1="'+X(hx)+'" y1="'+Y(0)+'" x2="'+X(hx)+'" y2="'+Y(p.height)+'" stroke="var(--muted)"/>';
+  s+='<text x="'+(+X(hx)+5)+'" y="'+(+Y(p.height/2)+4)+'" font-size="12" fill="var(--muted)" font-family="IBM Plex Mono,monospace">'+p.height+'</text>';
+  s+='<text x="'+(+X(xl)+6)+'" y="'+(+Y(p.sup/2)+4)+'" font-size="11" fill="var(--muted)" font-family="IBM Plex Mono,monospace">cut '+p.sup+'</text>';
+  s+='<text x="'+(+X(8)+4)+'" y="'+(+Y(0)-6)+'" font-size="12" fill="var(--muted)" font-family="IBM Plex Mono,monospace">'+p.ang+'°</text>';
+  $('svg').innerHTML=s;
+}
+
+// events
+['w','l','t','case','cut','nozzle','angle'].forEach(function(id){$(id).addEventListener('input',render)});
+$('preset').addEventListener('change',function(){
+  var v=this.value;if(v==='custom'){$('w').focus();return}
+  var q=v.split(',');$('w').value=q[0];$('l').value=q[1];$('t').value=q[2];render();
+});
+['w','l','t'].forEach(function(id){$(id).addEventListener('input',function(){$('preset').value='custom'})});
+function seg(id,fn){$(id).addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  Array.prototype.forEach.call($(id).children,function(c){c.setAttribute('aria-pressed',c===b)});fn(b);render()})}
+seg('angPre',function(b){$('angle').value=b.dataset.a});
+$('angle').addEventListener('input',function(){Array.prototype.forEach.call($('angPre').children,function(c){c.setAttribute('aria-pressed',c.dataset.a===$('angle').value)})});
+$('copy').addEventListener('click',function(){
+  var txt=window._rows.map(function(r){return r[0]+' = '+r[1]}).join('\n');
+  var done=function(){$('copied').textContent='Copied.'};
+  try{navigator.clipboard.writeText(txt).then(done,function(){$('copied').textContent='Select the table and copy it manually.'})}
+  catch(e){$('copied').textContent='Select the table and copy it manually.'}
+});
+render();
+</script>
+</body>
+</html>
