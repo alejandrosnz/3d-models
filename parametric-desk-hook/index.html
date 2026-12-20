@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Key parameters of the table hook</title>
+<meta name="claude:search" content="Interactive explainer of the five main parameters of a parametric hook that clamps onto a table edge to hang bags. Move the sliders and the part profile updates live with dimension lines. Similar to a MakerWorld customizer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fafaf7;--fg:#1d1d1b;--muted:#66665f;--card:#fff;--line:#d9d8d2;--accent:#d2491a;--body:#c9cfd6;--layer:#e3e7ec;--edge:#5b6470;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181c;--fg:#ececea;--muted:#9c9c96;--card:#1f2227;--line:#33373d;--accent:#ff8a57;--body:#4b5563;--layer:#2a3038;--edge:#9aa4b2}}
+:root[data-theme="dark"]{--bg:#16181c;--fg:#ececea;--muted:#9c9c96;--card:#1f2227;--line:#33373d;--accent:#ff8a57;--body:#4b5563;--layer:#2a3038;--edge:#9aa4b2}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.4rem;margin:0 0 6px}
+.lead{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+#view{padding:8px;margin-bottom:6px}
+svg{display:block;width:100%;height:auto}
+.note{font-size:.8rem;color:var(--muted);margin:0 4px 16px}
+.row{padding:12px 14px;margin-bottom:10px;cursor:pointer;transition:border-color .15s}
+.row.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+code{font:.78rem ui-monospace,Menlo,monospace;color:var(--muted);margin-left:4px}
+output{font-weight:700;color:var(--accent);white-space:nowrap}
+input[type=range]{width:100%;margin:8px 0 2px;accent-color:var(--accent)}
+.row p{margin:4px 0 0;font-size:.92rem}
+.tip{color:var(--muted)}
+button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+.front{fill:var(--body);stroke:var(--edge)}
+.layer{fill:var(--layer);stroke:var(--edge);stroke-opacity:.5}
+.dim{stroke:var(--accent);fill:none}
+.lbl{fill:var(--accent);font-weight:700;text-anchor:middle;paint-order:stroke;stroke:var(--card);stroke-linejoin:round}
+</style>
+</head>
+<body>
+<main>
+<h1>How the key parameters work</h1>
+<p class="lead">Move the sliders and watch the profile change. The parameter you touch is highlighted in orange with its dimension.</p>
+<div class="card" id="view"></div>
+<p class="note">Simplified perspective view. All other parameters stay at their default values.</p>
+<div id="rows"></div>
+<button id="reset">Reset values</button>
+</main>
+<script>
+const P=[
+{k:'tt',name:'table_thickness',title:'Table thickness',min:5,max:60,step:.1,v:9.5,
+ txt:'This is the height of the slot the tabletop edge slides into. Measure your table and add <b>at least 0.5 mm</b> of tolerance. Too tight and it won’t fit; too loose and the part wobbles.'},
+{k:'al',name:'arm_length',title:'Arm length',min:8,max:60,step:1,v:10,
+ txt:'How far the clamp reaches over the tabletop. Longer means a firmer grip and less risk of tipping when you hang weight. Shorter uses less material.'},
+{k:'hg',name:'hook_gap',title:'Hook gap',min:10,max:60,step:1,v:20,
+ txt:'Space between the hook and the upper arm, where the strap or handle hangs. A thick handle or a big backpack needs a larger gap.'},
+{k:'tilt',name:'tilt_angle',title:'Tilt',min:0,max:35,step:1,v:20,
+ txt:'Leans the hook outward and the front face of the arm the opposite way, opening the gap into a V. At 0° both are vertical. More angle makes hanging and unhanging easier, but holds less.'},
+{k:'w',name:'part_width',title:'Part width',min:15,max:100,step:1,v:40,
+ txt:'The parameter that affects strength the most: doubling the width roughly doubles the load it can hold. It also increases material use and print time.'}
+];
+const D={},S={};P.forEach(p=>{D[p.k]=p.v;S[p.k]=p.v});
+let active='tt';
+const f=(n,d=1)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+function geom(s){
+  const t=s.tilt*Math.PI/180,tn=Math.tan(t),at=5,hh=7,ht=3,b=130*Math.PI/180;
+  const xas=s.hg+at*tn,xw=xas+at,xe=xw+s.al,yb=-(s.tt+at);
+  const A=[-hh*tn,hh],O=[A[0]-ht*Math.cos(t),A[1]-ht*Math.sin(t)];
+  const sb=ht/(-Math.cos(t+b)),V=[sb*Math.cos(b),-sb*Math.sin(b)];
+  const pts=[[0,0],[s.hg,0],[xas,at],[xe,at],[xe,0],[xw,0],[xw,-s.tt],[xe,-s.tt],[xe,yb],[xas,yb],V,O];
+  return{t,at,hh,xas,xw,xe,yb,A,O,pts};
+}
+const pt=p=>f2(p[0])+','+f2(-p[1]);
+const f2=n=>n.toFixed(2);
+
+function render(){
+  const g=geom(S),w=S.w,sx=.22,sy=.13,tt=S.tt;
+  const d='M'+g.pts.map(pt).join('L')+'A1.5,1.5 0 0 1 '+pt(g.A)+'Z';
+  const minX=Math.min(...g.pts.map(p=>p[0]),g.A[0]),maxX=g.xe+w*sx;
+  const top=g.hh+2+w*sy,bot=g.yb;
+  const pad=5,W=maxX-minX+2*pad,H=top-bot+2*pad,fs=W/30;
+  let h='';
+  if(active==='tt'||active==='al')h+=`<rect x="${f2(g.xw)}" y="0" width="${S.al}" height="${tt}" fill="var(--accent)" opacity=".18"/>`;
+  const n=Math.max(1,Math.round(w/3));
+  for(let i=n;i>=1;i--)h+=`<path class="layer" stroke-width="${fs*.04}" transform="translate(${f2(i/n*w*sx)},${f2(-i/n*w*sy)})" d="${d}"/>`;
+  h+=`<path class="front" stroke-width="${fs*.07}" d="${d}"/>`;
+  const sw=`stroke-width="${fs*.1}"`;
+  const L=(x1,y1,x2,y2,dash)=>`<path class="dim" ${sw} ${dash?`stroke-dasharray="${fs*.3} ${fs*.25}"`:''} d="M${f2(x1)},${f2(-y1)}L${f2(x2)},${f2(-y2)}"/>`;
+  const T=(x,y,txt)=>`<text class="lbl" x="${f2(x)}" y="${f2(-y)}" font-size="${fs}" stroke-width="${fs*.25}">${txt}</text>`;
+  const dot=(x,y)=>`<circle cx="${f2(x)}" cy="${f2(-y)}" r="${fs*.14}" fill="var(--accent)"/>`;
+  if(active==='tt'){const x=g.xw+S.al*.5;h+=L(x,0,x,-tt)+dot(x,0)+dot(x,-tt)+T(x,-tt/2-fs*.3,f(tt)+' mm');}
+  if(active==='al'){const y=-tt/2;h+=L(g.xw,y,g.xe,y)+dot(g.xw,y)+dot(g.xe,y)+T((g.xw+g.xe)/2,y+fs*.7,f(S.al,0)+' mm');}
+  if(active==='hg'){const y=2;h+=L(0,y,S.hg,y)+dot(0,y)+dot(S.hg,y)+T(S.hg/2,y+fs*.7,f(S.hg,0)+' mm');}
+  if(active==='tilt'){
+    h+=L(0,0,0,g.hh+1.5,1)+L(S.hg,0,S.hg,g.at+1.5,1);
+    if(S.tilt>0){const r=g.hh*.6,a=(90+S.tilt)*Math.PI/180;
+      h+=`<path class="dim" ${sw} d="M0,${f2(-r)}A${f2(r)},${f2(r)} 0 0 0 ${f2(r*Math.cos(a))},${f2(-r*Math.sin(a))}"/>`;}
+    h+=T(-g.hh*.25-fs*.4,g.hh+1.8,f(S.tilt,0)+'°')+T(S.hg+fs*.9,g.at+1.8,f(S.tilt,0)+'°');
+  }
+  if(active==='w'){const x=g.xe,y=g.at;h+=L(x,y,x+w*sx,y+w*sy)+dot(x,y)+dot(x+w*sx,y+w*sy)+T(x+w*sx*.5+fs*1.6,y+w*sy*.5+fs*.5,f(w,0)+' mm');}
+  document.getElementById('view').innerHTML=`<svg viewBox="${f2(minX-pad)} ${f2(-top-pad)} ${f2(W)} ${f2(H)}" role="img" aria-label="Profile of the table hook">${h}</svg>`;
+  P.forEach(p=>{
+    document.getElementById('o-'+p.k).textContent=f(S[p.k],p.step<1?1:0)+(p.k==='tilt'?'°':' mm');
+    document.getElementById('r-'+p.k).classList.toggle('on',p.k===active);
+  });
+}
+const rows=document.getElementById('rows');
+P.forEach(p=>{
+  const s=document.createElement('section');s.className='card row';s.id='r-'+p.k;
+  s.innerHTML=`<div class="top"><div><b>${p.title}</b><code>${p.name}</code></div><output id="o-${p.k}"></output></div><input type="range" id="i-${p.k}" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.v}" aria-label="${p.title}"><p>${p.txt}</p>`;
+  s.addEventListener('click',()=>{active=p.k;render()});
+  s.querySelector('input').addEventListener('input',e=>{S[p.k]=+e.target.value;active=p.k;render()});
+  rows.appendChild(s);
+});
+document.getElementById('reset').addEventListener('click',()=>{P.forEach(p=>{S[p.k]=D[p.k];document.getElementById('i-'+p.k).value=D[p.k]});render()});
+render();
+</script>
+</body>
+</html>
